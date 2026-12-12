@@ -1,4 +1,4 @@
-# Quran app (Android)
+# Haske Mus'haf: Quran
 
 Offline Quran reader for Android, built with Kotlin and Jetpack Compose. No ads, no trackers, no network access needed.
 
