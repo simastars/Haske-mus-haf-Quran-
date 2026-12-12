@@ -50,6 +50,14 @@ class QuranRepositoryTest {
         assertEquals(AYAH_COUNT + 1, expectedId)
     }
 
+    @Test fun `basmala line is the opening of Al-Fatiha and is removed from 2-1 for display`() = runBlocking {
+        val basmala = repo.basmala()
+        assertEquals(repo.ayah(1, 1)!!.textArabic, basmala)
+        val baqara = repo.ayah(2, 1)!!
+        assertTrue(baqara.textArabic.startsWith(basmala))
+        assertFalse(baqara.textArabicDisplay.contains(basmala))
+    }
+
     @Test fun `page 2 opens Al-Baqarah with header and basmala`() = runBlocking {
         val page = repo.mushafPage(2)
         assertTrue(page.segments[0] is PageSegment.SurahHeader)

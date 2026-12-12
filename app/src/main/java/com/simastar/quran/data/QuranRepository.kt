@@ -10,6 +10,7 @@ class QuranRepository(
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     @Volatile private var surahCache: List<Surah>? = null
+    @Volatile private var basmalaCache: String? = null
 
     suspend fun surahs(): List<Surah> = withContext(io) { loadSurahs() }
 
@@ -43,6 +44,12 @@ class QuranRepository(
     suspend fun pageOf(sura: Int, aya: Int): Int = withContext(io) {
         sql.query("SELECT page FROM ayah WHERE sura = ? AND aya = ?", listOf(sura, aya)) { it.int(0) }
             .firstOrNull() ?: throw IllegalArgumentException("No ayah $sura:$aya")
+    }
+
+    /** The basmala line exactly as it opens Al-Fatiha in the Tanzil text, shown above each surah but 1 and 9. */
+    suspend fun basmala(): String = withContext(io) {
+        basmalaCache ?: sql.query("SELECT text_ar FROM ayah WHERE sura = 1 AND aya = 1", emptyList()) { it.string(0) }
+            .single().also { basmalaCache = it }
     }
 
     /** All installed sources of one kind, default first, then by language and name. */
