@@ -1,4 +1,5 @@
 [versions]
+sqliteJdbc = "3.47.1.0"
 agp = "8.7.3"
 kotlin = "2.0.21"
 composeBom = "2024.12.01"
@@ -13,6 +14,7 @@ androidxTestCore = "1.6.1"
 androidxJunit = "1.2.1"
 
 [libraries]
+sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqliteJdbc" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
