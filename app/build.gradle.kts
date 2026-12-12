@@ -65,7 +65,10 @@ dependencies {
 // sometimes refuses that download on CI. Let Gradle fetch it (Gradle caches and retries), then
 // run Robolectric offline from that copy.
 val robolectricRuntime: Configuration by configurations.creating { isTransitive = false }
-dependencies { robolectricRuntime(libs.robolectric.android.all) }
+dependencies {
+    robolectricRuntime(libs.robolectric.android14)
+    robolectricRuntime(libs.robolectric.android15)
+}
 val robolectricRuntimeDir = layout.buildDirectory.dir("robolectric-runtime")
 val copyRobolectricRuntime by tasks.registering(Copy::class) {
     from(robolectricRuntime)
