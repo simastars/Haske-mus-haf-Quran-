@@ -64,14 +64,16 @@ dependencies {
 // Robolectric normally downloads its Android runtime jar while the tests run, and Maven Central
 // sometimes refuses that download on CI. Let Gradle fetch it (Gradle caches and retries), then
 // run Robolectric offline from that copy.
-val robolectricRuntime: Configuration by configurations.creating { isTransitive = false }
+// Two configurations, because one configuration would keep only the newer of two versions of the same jar.
+val robolectricAndroid14: Configuration by configurations.creating { isTransitive = false }
+val robolectricAndroid15: Configuration by configurations.creating { isTransitive = false }
 dependencies {
-    robolectricRuntime(libs.robolectric.android14)
-    robolectricRuntime(libs.robolectric.android15)
+    robolectricAndroid14(libs.robolectric.android14)
+    robolectricAndroid15(libs.robolectric.android15)
 }
 val robolectricRuntimeDir = layout.buildDirectory.dir("robolectric-runtime")
 val copyRobolectricRuntime by tasks.registering(Copy::class) {
-    from(robolectricRuntime)
+    from(robolectricAndroid14, robolectricAndroid15)
     into(robolectricRuntimeDir)
 }
 tasks.withType<Test>().configureEach {
