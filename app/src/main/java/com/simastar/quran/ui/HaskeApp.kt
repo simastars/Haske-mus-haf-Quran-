@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import com.simastar.quran.data.AndroidSqlReader
 import com.simastar.quran.data.QuranDatabase
 import com.simastar.quran.data.QuranRepository
+import com.simastar.quran.data.QuranSearch
 import com.simastar.quran.data.ReaderSettings
 import com.simastar.quran.data.ReaderSettingsStore
 import com.simastar.quran.data.ReadingPosition
@@ -17,6 +18,7 @@ import com.simastar.quran.data.ReadingPositionStore
 import com.simastar.quran.ui.about.AboutScreen
 import com.simastar.quran.ui.home.HomeScreen
 import com.simastar.quran.ui.reader.ReaderScreen
+import com.simastar.quran.ui.search.SearchScreen
 import com.simastar.quran.ui.theme.HaskeTheme
 import com.simastar.quran.ui.theme.isNight
 
@@ -26,6 +28,7 @@ class AppGraph private constructor(context: Context) {
     val repository = QuranRepository(AndroidSqlReader { database.get() })
     val positions = ReadingPositionStore(context.getSharedPreferences(ReadingPositionStore.PREFS_NAME, Context.MODE_PRIVATE))
     val settingsStore = ReaderSettingsStore(context.getSharedPreferences(ReaderSettingsStore.PREFS_NAME, Context.MODE_PRIVATE))
+    val search = QuranSearch(repository)
 
     companion object {
         @Volatile private var instance: AppGraph? = null
@@ -38,6 +41,7 @@ class AppGraph private constructor(context: Context) {
 private const val SCREEN_HOME = 0
 private const val SCREEN_READER = 1
 private const val SCREEN_ABOUT = 2
+private const val SCREEN_SEARCH = 3
 
 @Composable
 fun HaskeApp(graph: AppGraph, onNightChanged: (Boolean) -> Unit = {}) {
@@ -45,6 +49,11 @@ fun HaskeApp(graph: AppGraph, onNightChanged: (Boolean) -> Unit = {}) {
     var lastPosition by androidx.compose.runtime.remember { mutableStateOf(graph.positions.load()) }
     var screen by rememberSaveable { mutableStateOf(SCREEN_HOME) }
     var readerPage by rememberSaveable { mutableStateOf(1) }
+    // The ayah a search result pointed to (0 = none), and where Back from search goes.
+    var highlightAyah by rememberSaveable { mutableStateOf(0) }
+    var searchFrom by rememberSaveable { mutableStateOf(SCREEN_HOME) }
+
+    fun openSearch() { searchFrom = screen; screen = SCREEN_SEARCH }
 
     fun updateSettings(new: ReaderSettings) {
         settings = new
@@ -69,6 +78,19 @@ fun HaskeApp(graph: AppGraph, onNightChanged: (Boolean) -> Unit = {}) {
                         lastPosition = position
                     },
                     onBack = { screen = SCREEN_HOME },
+                    onSearch = ::openSearch,
+                    highlightAyahId = highlightAyah.takeIf { it > 0 },
+                )
+            }
+            SCREEN_SEARCH -> {
+                BackHandler { screen = searchFrom }
+                SearchScreen(
+                    search = graph.search,
+                    repository = graph.repository,
+                    translationSourceId = settings.translationSourceId,
+                    onOpenAyah = { page, ayahId -> readerPage = page; highlightAyah = ayahId; screen = SCREEN_READER },
+                    onOpenSurah = { page -> readerPage = page; highlightAyah = 0; screen = SCREEN_READER },
+                    onBack = { screen = searchFrom },
                 )
             }
             SCREEN_ABOUT -> {
@@ -78,8 +100,9 @@ fun HaskeApp(graph: AppGraph, onNightChanged: (Boolean) -> Unit = {}) {
             else -> HomeScreen(
                 repository = graph.repository,
                 lastPosition = lastPosition,
-                onOpenPage = { page -> readerPage = page; screen = SCREEN_READER },
+                onOpenPage = { page -> readerPage = page; highlightAyah = 0; screen = SCREEN_READER },
                 onAbout = { screen = SCREEN_ABOUT },
+                onSearch = ::openSearch,
             )
         }
     }

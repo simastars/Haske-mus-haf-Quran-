@@ -1,6 +1,11 @@
 package com.simastar.quran.ui.reader
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +51,7 @@ fun FlowView(
     translation: TextSource?,
     tafsir: TextSource?,
     modifier: Modifier = Modifier,
+    highlightAyahId: Int? = null,
 ) {
     val c = Haske.colors
     LazyColumn(
@@ -56,13 +62,13 @@ fun FlowView(
         items(PAGE_COUNT, key = { it + 1 }) { index ->
             val page = index + 1
             val content = pageContent(page)
-            FlowPage(page, content, basmala, translation, tafsir)
+            FlowPage(page, content, basmala, translation, tafsir, highlightAyahId)
         }
     }
 }
 
 @Composable
-private fun FlowPage(page: Int, content: PageContent?, basmala: String, translation: TextSource?, tafsir: TextSource?) {
+private fun FlowPage(page: Int, content: PageContent?, basmala: String, translation: TextSource?, tafsir: TextSource?, highlightAyahId: Int?) {
     val c = Haske.colors
     Column(Modifier.fillMaxWidth()) {
         PageDivider(page, content?.page?.info?.juz)
@@ -81,6 +87,7 @@ private fun FlowPage(page: Int, content: PageContent?, basmala: String, translat
                         tafsirSource = tafsir,
                         tafsir = content.tafsir.firstOrNull { it.ayahFrom == a.id }
                             ?: content.tafsir.firstOrNull { it.covers(a.id) && a == content.page.ayahs.first() },
+                        highlighted = a.id == highlightAyahId,
                     )
                 }
             }
@@ -102,11 +109,20 @@ private fun PageDivider(page: Int, juz: Int?) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AyahRow(ayah: Ayah, translation: String?, tafsirSource: TextSource?, tafsir: SourceText?) {
+private fun AyahRow(ayah: Ayah, translation: String?, tafsirSource: TextSource?, tafsir: SourceText?, highlighted: Boolean = false) {
     val c = Haske.colors
     var open by rememberSaveable(ayah.id) { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).testTag("ayah_${ayah.sura}_${ayah.aya}")) {
+    val requester = remember { BringIntoViewRequester() }
+    if (highlighted) LaunchedEffect(Unit) { requester.bringIntoView() }
+    Column(
+        Modifier.fillMaxWidth()
+            .bringIntoViewRequester(requester)
+            .then(if (highlighted) Modifier.background(c.goldSoft.copy(alpha = 0.45f)).testTag("highlighted_ayah_${ayah.id}") else Modifier)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .testTag("ayah_${ayah.sura}_${ayah.aya}"),
+    ) {
         Rtl {
             Text(
                 ayah.textArabicDisplay + " " + ayahMarker(ayah.aya),

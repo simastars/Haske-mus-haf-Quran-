@@ -1,6 +1,19 @@
 package com.simastar.quran.ui.reader
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,6 +67,47 @@ fun quranStyle(size: Int = 23): TextStyle = TextStyle(
 fun ayahRun(ayahs: List<Ayah>): String =
     ayahs.joinToString(" ") { it.textArabicDisplay + " " + ayahMarker(it.aya) }
 
+/** [ayahRun] with one ayah (text and marker) marked by [highlight]; also returns where that ayah sits. */
+fun ayahRunHighlighted(ayahs: List<Ayah>, highlightAyahId: Int?, highlight: SpanStyle): Pair<AnnotatedString, IntRange?> {
+    var range: IntRange? = null
+    val text = buildAnnotatedString {
+        ayahs.forEachIndexed { i, a ->
+            if (i > 0) append(" ")
+            val piece = a.textArabicDisplay + "\u00A0" + ayahMarker(a.aya)
+            if (a.id == highlightAyahId) {
+                range = length until length + piece.length
+                withStyle(highlight) { append(piece) }
+            } else append(piece)
+        }
+    }
+    return text to range
+}
+
+/** The ayat of one page section, with the found ayah marked and scrolled into view. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun AyatText(ayahs: List<Ayah>, highlightAyahId: Int?) {
+    val c = Haske.colors
+    val (text, range) = remember(ayahs, highlightAyahId, c.goldSoft) {
+        ayahRunHighlighted(ayahs, highlightAyahId, SpanStyle(background = c.goldSoft))
+    }
+    val requester = remember { BringIntoViewRequester() }
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    LaunchedEffect(layout, range) {
+        val l = layout ?: return@LaunchedEffect
+        val r = range ?: return@LaunchedEffect
+        val end = (r.last + 1).coerceAtMost(l.layoutInput.text.length)
+        if (r.first < end) requester.bringIntoView(l.getPathForRange(r.first, end).getBounds())
+    }
+    Text(
+        text,
+        style = quranStyle().copy(textAlign = TextAlign.Justify),
+        onTextLayout = { layout = it },
+        modifier = Modifier.fillMaxWidth().bringIntoViewRequester(requester)
+            .then(if (range != null) Modifier.testTag("highlighted_ayah_$highlightAyahId") else Modifier),
+    )
+}
+
 /** Right-to-left block for Arabic, whatever the phone's language. */
 @Composable
 fun Rtl(content: @Composable () -> Unit) = CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, content = content)
@@ -95,6 +149,7 @@ fun MushafPageView(
     translation: TextSource?,
     tafsir: TextSource?,
     modifier: Modifier = Modifier,
+    highlightAyahId: Int? = null,
 ) {
     val c = Haske.colors
     Column(
@@ -126,11 +181,7 @@ fun MushafPageView(
                             when (seg) {
                                 is PageSegment.SurahHeader -> Ltr { SurahHeaderBox(seg.surah) }
                                 PageSegment.Basmala -> BasmalaLine(basmala)
-                                is PageSegment.Ayat -> Text(
-                                    ayahRun(seg.ayahs),
-                                    style = quranStyle().copy(textAlign = TextAlign.Justify),
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
+                                is PageSegment.Ayat -> AyatText(seg.ayahs, highlightAyahId)
                             }
                         }
                     }

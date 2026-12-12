@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -58,9 +59,10 @@ fun HomeScreen(
     lastPosition: ReadingPosition?,
     onOpenPage: (Int) -> Unit,
     onAbout: () -> Unit,
+    onSearch: () -> Unit = {},
 ) {
     val data by produceState<HomeData?>(null) { value = HomeData(repository.surahs(), repository.juzList()) }
-    HomeContent(data?.surahs.orEmpty(), data?.juz.orEmpty(), lastPosition, onOpenPage, onAbout)
+    HomeContent(data?.surahs.orEmpty(), data?.juz.orEmpty(), lastPosition, onOpenPage, onAbout, onSearch)
 }
 
 @Composable
@@ -70,6 +72,7 @@ fun HomeContent(
     lastPosition: ReadingPosition?,
     onOpenPage: (Int) -> Unit,
     onAbout: () -> Unit,
+    onSearch: () -> Unit = {},
 ) {
     val c = Haske.colors
     var showJuz by rememberSaveable { mutableStateOf(false) }
@@ -79,6 +82,8 @@ fun HomeContent(
                 Text("Haske Mus'haf", style = MaterialTheme.typography.titleLarge, color = c.ink)
                 Text("Al-Qur'ani mai girma", style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
+            RoundIconButton(Icons.Filled.Search, "Search", onSearch, Modifier.testTag("home_search"))
+            Spacer(Modifier.width(8.dp))
             RoundIconButton(Icons.Outlined.Info, "About and sources", onAbout)
         }
         LazyColumn(

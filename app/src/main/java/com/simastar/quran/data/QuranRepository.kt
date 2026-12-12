@@ -52,6 +52,18 @@ class QuranRepository(
             .single().also { basmalaCache = it }
     }
 
+    /** Every ayah in Mushaf order, for building the search index. */
+    suspend fun allAyahs(): List<Ayah> = withContext(io) {
+        sql.query("$AYAH_SELECT ORDER BY id", emptyList(), ::readAyah)
+    }
+
+    /** Every passage of one source, for building the search index. */
+    suspend fun allSourceTexts(sourceId: String): List<SourceText> = withContext(io) {
+        sql.query("SELECT source_id, ayah_from, ayah_to, text FROM source_text WHERE source_id = ? ORDER BY ayah_from", listOf(sourceId)) {
+            SourceText(it.string(0), it.int(1), it.int(2), it.string(3))
+        }
+    }
+
     /** All installed sources of one kind, default first, then by language and name. */
     suspend fun textSources(kind: SourceKind): List<TextSource> = withContext(io) {
         sql.query("$SOURCE_SELECT WHERE kind = ? ORDER BY is_default DESC, sort_order, language_name, name", listOf(kind.dbValue), ::readSource)

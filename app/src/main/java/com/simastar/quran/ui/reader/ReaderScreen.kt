@@ -23,6 +23,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -82,6 +83,8 @@ fun ReaderScreen(
     onSettingsChange: (ReaderSettings) -> Unit,
     onPageShown: (ReadingPosition) -> Unit,
     onBack: () -> Unit,
+    onSearch: () -> Unit = {},
+    highlightAyahId: Int? = null,
 ) {
     val c = Haske.colors
     val sources by produceState(Sources(emptyList(), emptyList())) {
@@ -120,7 +123,7 @@ fun ReaderScreen(
     }
 
     Column(Modifier.fillMaxSize().background(c.paper)) {
-        ReaderTopBar(header, onBack = onBack, onSettings = { showSettings = true })
+        ReaderTopBar(header, onBack = onBack, onSearch = onSearch, onSettings = { showSettings = true })
         Box(Modifier.weight(1f).fillMaxWidth()) {
             key(settings.mode) {
                 when (settings.mode) {
@@ -133,7 +136,7 @@ fun ReaderScreen(
                         // Pages turn right to left, like a printed Mushaf, in any phone language.
                         Rtl {
                             HorizontalPager(state = pagerState, beyondViewportPageCount = 1, key = { it + 1 }, modifier = Modifier.testTag("mushaf_pager")) { index ->
-                                Ltr { MushafPageView(pageContent(index + 1), index + 1, basmala, translation, tafsir) }
+                                Ltr { MushafPageView(pageContent(index + 1), index + 1, basmala, translation, tafsir, highlightAyahId = highlightAyahId) }
                             }
                         }
                     }
@@ -143,7 +146,7 @@ fun ReaderScreen(
                             snapshotFlow { listState.firstVisibleItemIndex }.distinctUntilChanged().collect { currentPage = it + 1 }
                         }
                         LaunchedEffect(jump) { jump?.let { listState.scrollToItem(it.first - 1) } }
-                        FlowView(listState, pageContent, basmala, translation, tafsir)
+                        FlowView(listState, pageContent, basmala, translation, tafsir, highlightAyahId = highlightAyahId)
                     }
                 }
             }
@@ -184,7 +187,7 @@ fun ReaderScreen(
 }
 
 @Composable
-private fun ReaderTopBar(header: PageHeader?, onBack: () -> Unit, onSettings: () -> Unit) {
+private fun ReaderTopBar(header: PageHeader?, onBack: () -> Unit, onSearch: () -> Unit, onSettings: () -> Unit) {
     val c = Haske.colors
     Column(Modifier.background(c.paper).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(60.dp).padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -196,6 +199,8 @@ private fun ReaderTopBar(header: PageHeader?, onBack: () -> Unit, onSettings: ()
                 Text(header?.let { "Page ${it.info.page} · Juz ${it.info.juz}" } ?: "", style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
             Text(header?.surah?.nameArabic ?: "", fontFamily = QuranFont, fontSize = 22.sp, color = c.primary, modifier = Modifier.padding(horizontal = 10.dp))
+            RoundIconButton(Icons.Filled.Search, "Search", onSearch, Modifier.testTag("open_search"))
+            Spacer(Modifier.width(8.dp))
             RoundIconButton(Icons.Filled.Settings, "Reader settings", onSettings, Modifier.testTag("open_settings"))
         }
         HorizontalDivider(color = c.line)
@@ -216,7 +221,7 @@ private fun ReaderBottomBar(
         HorizontalDivider(color = c.line)
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             BarItem("Surahs", onSurahs) { Icon(Icons.AutoMirrored.Filled.List, null, tint = c.muted, modifier = Modifier.size(22.dp)) }
-            BarItem("Go to", onGoTo) { Icon(Icons.Filled.Search, null, tint = c.muted, modifier = Modifier.size(22.dp)) }
+            BarItem("Go to", onGoTo) { Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = c.muted, modifier = Modifier.size(22.dp)) }
             val on = settings.translationEnabled
             BarItem("$translationLabel ${if (on) "on" else "off"}", onToggleTranslation, active = on, tag = "toggle_translation") {
                 GlyphBox(translationLabel.take(2), on)
