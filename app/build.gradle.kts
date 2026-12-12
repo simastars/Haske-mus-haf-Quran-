@@ -75,4 +75,9 @@ tasks.withType<Test>().configureEach {
     dependsOn(copyRobolectricRuntime)
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", robolectricRuntimeDir.get().asFile.absolutePath)
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showStandardStreams = true
+    }
 }

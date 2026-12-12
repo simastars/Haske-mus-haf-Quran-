@@ -34,6 +34,7 @@ jobs:
             ./gradlew --no-daemon testDebugUnitTest && exit 0
             echo "Unit tests failed on attempt $attempt"; sleep 20
           done
+          ls -la app/build/robolectric-runtime || true
           exit 1
       - name: Upload test reports
         if: always()
