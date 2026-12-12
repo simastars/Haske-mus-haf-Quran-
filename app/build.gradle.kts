@@ -60,3 +60,19 @@ dependencies {
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
 }
+
+// Robolectric normally downloads its Android runtime jar while the tests run, and Maven Central
+// sometimes refuses that download on CI. Let Gradle fetch it (Gradle caches and retries), then
+// run Robolectric offline from that copy.
+val robolectricRuntime: Configuration by configurations.creating { isTransitive = false }
+dependencies { robolectricRuntime(libs.robolectric.android.all) }
+val robolectricRuntimeDir = layout.buildDirectory.dir("robolectric-runtime")
+val copyRobolectricRuntime by tasks.registering(Copy::class) {
+    from(robolectricRuntime)
+    into(robolectricRuntimeDir)
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(copyRobolectricRuntime)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricRuntimeDir.get().asFile.absolutePath)
+}
