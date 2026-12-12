@@ -20,8 +20,19 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      # Robolectric downloads its Android runtime jars into ~/.m2 the first time; keep them between runs.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
       - name: Unit tests
-        run: ./gradlew --no-daemon testDebugUnitTest
+        # Maven Central sometimes refuses Robolectric's first download (HTTP 429), so try up to three times.
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon testDebugUnitTest && exit 0
+            echo "Unit tests failed on attempt $attempt"; sleep 20
+          done
+          exit 1
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
       - name: Upload test reports
