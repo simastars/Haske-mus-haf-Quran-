@@ -111,8 +111,10 @@ fun ReaderScreen(
     val cache = remember { LruCache<String, PageContent>(24) }
     val pageContent: @Composable (Int) -> PageContent? = { page ->
         val cacheKey = "$page|${translation?.id}|${tafsir?.id}"
+        // produceState keeps its value when the key changes, so load again whenever the layers change;
+        // the old page stays on screen until the new one is ready.
         val content by produceState<PageContent?>(cache.get(cacheKey), cacheKey) {
-            if (value == null) value = loadPageContent(repository, page, translation, tafsir).also { cache.put(cacheKey, it) }
+            value = cache.get(cacheKey) ?: loadPageContent(repository, page, translation, tafsir).also { cache.put(cacheKey, it) }
         }
         content
     }
